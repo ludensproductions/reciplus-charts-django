@@ -11,6 +11,8 @@ ALLOWED_GROUPS = {GROUP_ADMINISTRATOR, GROUP_DOCTOR}
 ERROR_INVALID_TOKEN = "Token inválido o expirado"
 ERROR_NOT_AUTHENTICATED = "No has iniciado sesión"
 ERROR_FORBIDDEN = "No tienes permiso para ver esta información"
+ERROR_INVALID_DATE = "Fecha inválida, usa el formato AAAA-MM-DD"
+ERROR_INVALID_DATE_RANGE = "La fecha inicial no puede ser posterior a la final"
 
 MONTHS_BACK = 12
 

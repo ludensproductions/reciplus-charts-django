@@ -69,3 +69,9 @@ docker/*
 
 # Translations
 *.mo
+
+# Pruebas (pytest / coverage)
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/

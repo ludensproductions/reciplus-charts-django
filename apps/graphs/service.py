@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
+from ninja.errors import HttpError
 
 from apps.graphs import consts as graphs_consts
 from hsl_7.models import Appointment, InvoicingSettings, Payment, Refund
@@ -14,6 +15,18 @@ from shared.choices import AppointmentStatus
 
 class GraphsService:
     """Agregaciones de datos para las gráficas — una gráfica por método."""
+
+    @staticmethod
+    def parse_range(date_from: str | None, date_to: str | None) -> tuple[date | None, date | None]:
+        """Convierte los query params a fechas; fechas mal formadas o rango invertido -> 422 (no 500)."""
+        try:
+            parsed_from = date.fromisoformat(date_from) if date_from else None
+            parsed_to = date.fromisoformat(date_to) if date_to else None
+        except ValueError:
+            raise HttpError(422, graphs_consts.ERROR_INVALID_DATE)
+        if parsed_from and parsed_to and parsed_from > parsed_to:
+            raise HttpError(422, graphs_consts.ERROR_INVALID_DATE_RANGE)
+        return parsed_from, parsed_to
 
     def get_profits_and_losses(
         self,

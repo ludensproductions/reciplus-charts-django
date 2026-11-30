@@ -202,3 +202,13 @@ ya esté logueado en la app.
 propio subdominio — el proxy debe rutear el path `/graphs*` al puerto donde corre
 este proyecto (`manage.py runserver 0.0.0.0:<puerto>`), **sin pelar el prefijo**
 `/graphs` (este proyecto ya lo espera incluido en la URL, ver `djangoproject/urls.py`).
+
+## Pruebas
+
+```bash
+docker compose exec charts-django sh -c "cd /app && PYTHONPATH=/app:/app/common python -m pytest apps/graphs/test_graphs.py --ds=djangoproject.settings -c /dev/null --rootdir=/app"
+```
+
+`apps/graphs/test_graphs.py` cubre el puente JWT → código de un solo uso, los permisos por rol en
+`/graphs/` y los endpoints de datos (fechas inválidas = 422, nunca 500). Usan los usuarios del seed y la BD
+de desarrollo (con rollback). Los `tests/e2e` son de Playwright y son independientes.

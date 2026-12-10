@@ -1,5 +1,6 @@
 # Aqui solo deberan ir las dependencias especificas para este proyecto
 msal==1.31.1
+djangorestframework==3.16.1
 django-cors-headers==4.9.0
 django-jsignature==0.12
 python-jose==3.5.0

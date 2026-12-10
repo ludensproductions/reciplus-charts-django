@@ -1,4 +1,4 @@
-FROM issirmax/django:5.2-3.13-2.0
+FROM issirmax/django:5.2-3.13-3.0
 
 # Setup project's workdir and own requirements, and then copy
 WORKDIR /app

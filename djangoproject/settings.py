@@ -64,7 +64,6 @@ INSTALLED_APPS = [
     "user",
     "hsl_7",
     # Third Pary Apps
-    "rest_framework",
     "crispy_forms",
     "crispy_bootstrap5",
     "simple_history",

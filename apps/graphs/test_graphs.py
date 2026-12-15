@@ -11,7 +11,7 @@ import time
 import pytest
 from django.conf import settings
 from django.test import Client
-from jose import jwt
+import jwt
 
 from apps.graphs import consts as graphs_consts
 from apps.graphs.auth_bridge import (

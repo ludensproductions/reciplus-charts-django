@@ -18,7 +18,7 @@ import secrets
 
 from django.conf import settings
 from django.core.cache import cache
-from jose import JWTError, jwt
+import jwt
 
 from apps.graphs import consts as graphs_consts
 from user.models import User
@@ -41,7 +41,7 @@ def _decode_access_token(token: str) -> dict:
             settings.SECRET_KEY,
             algorithms=[_JWT_ALGORITHM],
         )
-    except JWTError as exc:
+    except jwt.PyJWTError as exc:
         raise AuthBridgeError(graphs_consts.ERROR_INVALID_TOKEN) from exc
 
     if payload.get("token_type") != "access":

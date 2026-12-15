@@ -31,6 +31,14 @@ hooks = [
 		always_run = true,
 	},
 	{
+		id = "pip-audit-project",
+		name = "Auditar vulnerabilidades de requirements.project.txt y tests/requirements.txt",
+		entry = "uvx --from pip-audit==2.10.1 pip-audit -r requirements.project.txt -r tests/requirements.txt --no-deps --disable-pip -s osv --progress-spinner off",
+		language = "system",
+		pass_filenames = false,
+		always_run = true,
+	},
+	{
 		id = "check-hu-meta",
 		name = "Avisar si falta Meta.HUs en views",
 		entry = "python tools/check_hu_meta.py",

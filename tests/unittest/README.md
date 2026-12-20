@@ -56,18 +56,18 @@ Durante el transcurso del proyecto se estará actualizando con parámetros que s
 ### 2. Instalación en Unix (MacOS/Linux)
 
 ```bash
-python3 -m venv venv
+uv venv venv
 . venv/bin/activate
-pip install -r requirements.txt
+uv pip install -r requirements.txt
 playwright install
 ```
 
 ### 3. Instalación en Windows
 
 ```bash
-python -m venv venv
+uv venv venv
 .\venv\Scripts\activate
-pip install -r requirements.txt
+uv pip install -r requirements.txt
 playwright install
 ```
 

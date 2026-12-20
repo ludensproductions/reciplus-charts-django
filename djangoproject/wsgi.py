@@ -8,7 +8,8 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 # "common" es un junction a reciplus-common/django — mismo sys.path.append que manage.py.
 sys.path.append(os.path.join(BASE_DIR, "common"))
-load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
+# Sin override, igual que settings.py: lo que inyecte docker compose gana sobre el .env
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "djangoproject.settings")
 

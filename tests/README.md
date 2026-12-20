@@ -73,15 +73,15 @@ Constants (enums y constantes)
 
 ```bash
 # Para Unix (MacOS/Linux)
-python3 -m venv venv
+uv venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+uv pip install -r requirements.txt
 python -m playwright install
 
 # Para Windows
-python -m venv venv
+uv venv venv
 .\venv\Scripts\activate
-pip install -r requirements.txt
+uv pip install -r requirements.txt
 python -m playwright install
 ```
 

@@ -1,214 +1,178 @@
-# Django template
+# reciplus-charts-django — Gráficas de Reciplus
 
-## Introduction
+Sirve la página de gráficas del doctor y del administrador en `/graphs`: resumen de citas y
+cobros, pérdidas y ganancias por mes, ingresos por día y métodos de pago. Lee la misma base de datos
+que [`reciplus-djangoninja`](../reciplus-djangoninja) (modelos de
+[`reciplus-common`](../reciplus-common)) y no escribe en ella.
 
-A comprehensive Django project template with modern tooling and multiple pre-configured apps.
+El front ([`reciplus-kotlin`](../reciplus-kotlin)) abre esta página: en web comparte la sesión con
+la API; en Android, iOS y desktop usa un código de un solo uso.
 
-> If you are reading this on VSCode, it is recommended to use **`CTRL + SHIFT + P`** and search for the option of **`Markdown: Open Preview`**, you could also read this file on **`github.com`**
+## Contenido
 
-Provide a solid foundation for Django-based systems, including common modules, consistent settings, and pre-integrated tools for development and testing.
+- [Estructura](#estructura)
+- [Cómo entra el usuario](#cómo-entra-el-usuario)
+- [Correr con Docker (recomendado)](#correr-con-docker-recomendado)
+- [Correr sin Docker](#correr-sin-docker)
+- [Variables de entorno](#variables-de-entorno)
+- [Pruebas](#pruebas)
+- [Tareas en segundo plano](#tareas-en-segundo-plano)
+- [Despliegue](#despliegue)
 
-Developers and teams seeking a standardized, production-ready Django project structure.
+## Estructura
 
-## Content
+```
+reciplus-charts-django/
+├── djangoproject/        # settings, urls (todo bajo /graphs/), api.py, wsgi
+├── apps/graphs/          # la app: vistas, endpoints, servicio de agregación, JS/CSS y pruebas
+│   ├── service.py        # consultas (citas, pagos, reembolsos) por doctor y rango de fechas
+│   ├── api_controller.py # GET /graphs/api/summary y /graphs/api/profits-and-losses
+│   ├── auth_bridge*.py   # POST /graphs/api/exchange-code (JWT → código de un solo uso)
+│   └── static/, templates/
+├── apps/core/errors/     # códigos de error para los logs
+├── utils/                # manejo de errores y logger JSON
+├── docker/django/        # start.sh (gunicorn) y start-cluster.sh (worker de Django-Q)
+├── apps/comun/, templates/, static/   # del template base; se conservan pero no están conectados
+└── common/               # link a reciplus-common/django (no se commitea)
+```
 
-- [Django template](#django-template)
-  - [Introduction](#introduction)
-  - [Content](#content)
-  - [1. Prerequisites](#1-prerequisites)
-  - [2. Quickstart](#2-quickstart)
-    - [Unix instructions](#unix-instructions)
-    - [Windows instructions](#windows-instructions)
-  - [3. Usage](#3-usage)
-    - [3.1. Run the project with daphne](#31-run-the-project-with-daphne)
-    - [3.2. Internationalization (i18n)](#32-internationalization-i18n)
-    - [3.3. How to run Gotenberg](#33-how-to-run-gotenberg)
-  - [4. Additional considerations](#4-additional-considerations)
-    - [4.1. Configuring hooks](#41-configuring-hooks)
-  - [5. Support](#5-support)
-    - [5.1 Frecuently asks questions](#51-frecuently-asks-questions)
-      - [1. How do I install a new requirement to the project?](#1-how-do-i-install-a-new-requirement-to-the-project)
+`apps/comun`, `templates/` y `static/` no están en `INSTALLED_APPS`, `TEMPLATES["DIRS"]` ni
+`STATICFILES_DIRS`: no se cargan ni entran al `collectstatic`. Para volver a usarlos hay que
+agregarlos ahí.
 
-## 1. Prerequisites
+Rutas:
 
-- Python 3.11+
-- Docker
+| Ruta | Qué es |
+|---|---|
+| `/graphs/` | Página de gráficas (403 sin sesión) |
+| `/graphs/api/summary` | Resumen de citas y cobros (default: últimos 30 días) |
+| `/graphs/api/profits-and-losses` | Depósitos, retiros y saldo por mes (default: últimos 12 meses) |
+| `/graphs/api/exchange-code` | Cambia el JWT de la app por un código de un solo uso (30 s) |
+| `/graphs/api/docs` | Swagger |
+| `/graphs/admin/` | Admin de Django |
 
-## 2. Quickstart
+Los dos endpoints de datos aceptan `date_from` y `date_to` (`AAAA-MM-DD`). Un administrador ve toda la
+plataforma; un doctor, solo lo suyo.
 
-### Unix instructions
+## Cómo entra el usuario
 
-```rb
-git clone https://github.com/ludensproductions/django-template.git
-cd django-template
+- **Web**: la API (`djangoninja`) crea la sesión de Django al iniciar sesión. Como los dos proyectos
+  comparten `SECRET_KEY` y dominio de cookie, `/graphs/` ya la ve.
+- **Android, iOS y desktop**: la app manda su JWT a `/graphs/api/exchange-code`, recibe un código y
+  abre `/graphs/?code=<código>`. Aquí se canjea, se crea la sesión y se redirige a `/graphs/`. El
+  código vive 30 segundos en Redis y solo sirve una vez.
+
+## Correr con Docker (recomendado)
+
+El compose de `reciplus-common` lo levanta junto con la API y la BD. Arranca cuando `djangoninja` ya
+migró y está *healthy*; charts no migra nada:
+
+```bash
+cd ../reciplus-common
 cp .env.example .env
-uv venv venv
-. venv/bin/activate
-uv pip install -r requirements.txt
-prek install
+cp ../reciplus-djangoninja/.env.example ../reciplus-djangoninja/.env
+cp ../reciplus-charts-django/.env.example ../reciplus-charts-django/.env
 docker compose up -d
-python manage.py makemigrations
-python manage.py migrate
-python manage.py runserver
+# solo la primera vez, cuando djangoninja ya esté healthy (docker compose ps):
+docker compose exec djangoninja sh -c "cd common/django/migrator && python manage.py seed_all"
 ```
 
-### Windows instructions
+Gráficas en `http://localhost:8090/graphs/` (entra desde la app; directo da 403).
 
-```rb
-git clone https://github.com/ludensproductions/django-template.git
-cd django-template
+Para tener datos que ver, llena al doctor de prueba con citas y pagos fake:
+
+```bash
+docker compose exec charts-django python manage.py seed_doctor_demo
+```
+
+## Correr sin Docker
+
+Requisitos: [uv](https://docs.astral.sh/uv/getting-started/installation/), y la BD y Redis del
+migrator de `reciplus-common` arriba (ver su README, *Opción B — Sin Docker*).
+
+```bash
+# 1. link common/ → reciplus-common/django (una vez, desde reciplus-common)
+#    Windows: create-symlink-windows.bat   ·   Linux/Mac: ./create-symlink-unix.sh
+
+# 2. entorno
 cp .env.example .env
-uv venv venv
-.\venv\Scripts\activate
+uv venv venv --python 3.13
+. venv/bin/activate              # Windows: .\venv\Scripts\activate
 uv pip install -r requirements.txt
-prek install
-docker compose up -d
-python manage.py makemigrations
-python manage.py migrate
-python manage.py runserver
+
+# 3. correr (sin migrate: los modelos compartidos los migra reciplus-common)
+python manage.py runserver 8090
 ```
 
-## 3. Usage
+## Variables de entorno
 
-```rb
-# 1. Run the migrations:
-python manage.py makemigrations
-python manage.py migrate
-
-# 2. Create superuser:
-python manage.py createsuperuser
-
-# 3. Make sure your virtual environment is active
-prek install
-
-# 4. Run the server:
-python manage.py runserver
-```
-
-### 3.1. Run the project with daphne
-
-After completing the setup steps above, you can run the project with Daphne depending on the environment.
-
-#### Development
-
-For local development with `DEBUG=True`, `collectstatic` is not required.
-
-```rb
-daphne djangoproject.asgi:application
-```
-
-#### Production
-
-For production or any environment using `DEBUG=False`, make sure `DEBUG=False`, `WEB_URL`, and `ALLOWED_HOSTS` are configured correctly in your `.env`, then build local optimized static files before starting Daphne.
-
-```rb
-python manage.py collectminifiedstatic
-daphne djangoproject.asgi:application
-```
-
-`collectminifiedstatic` runs `collectstatic`, downloads supported external CSS and JS assets into local static output, rewrites supported references to those local files, and minifies the collected assets for deployment.
-
-> To change port just use the -p flag, for instance `daphne djangoproject.asgi:application -p 3000`
-
-### 3.2. Internationalization (i18n)
-
-Use `makemessages` to generate or update translation files, and `compilemessages` to compile them.
-
-```rb
-# Generate/update messages for English
-python manage.py makemessages -l en -i venv -i .venv -i env -i node_modules -i static -i media -i tests
-
-# Generate/update messages for Spanish (Mexico)
-python manage.py makemessages -l es_MX -i venv -i .venv -i env -i node_modules -i static -i media -i tests
-
-# Compile all messages
-python manage.py compilemessages
-```
-
-Use `-l` depending on the language you want to translate.
-
-You can download it from here: https://www.gnu.org/software/gettext/
-
-### 3.3. How to run Gotenberg
-
-To run Gotenberg you just need to use the following command.
-
-```rb
-docker compose -f gotenberg.compose.yaml up -d
-```
-
-## 4. Additional considerations
-
-### 4.1. Configuring hooks
-
-After cloning the repository, make sure to activate your virtual environment first, then install prek and configure the hooks by running:
-
-```rb
-# Make sure your virtual environment is active
-prek install
-```
-
-This will set up git hooks that:
-
-- Check formatting and code style of files before pushing
-- Ensure .env variables required in [.env.example](.env.example) are present (this check always runs)
-- Block commits that don't meet quality standards
-
-For better visibility of prek check details, it's recommended to make commits using the terminal instead of a GUI git client.
-
-## 5. Support
-
-For issues and feature requests, please contact PMO or PO.
-
-If you need direct assistance, please contact the maintainers through the internal communication channels defined by your team.
-
-### 5.1 Frecuently asks questions
-
-#### 1. How do I install a new requirement to the project?
-
-Once the library is installed, it will be necessary to _**write the version that was installed in the requirements.txt**_.
-
-- Run the **`pip freeze`** command and copy the version manually into **`requirements.project.txt`**.
-    > **Note:** Please do not copy all new libraries. Only the libraries explicitly installed with pip install should be copied; do not include copying the sub-libraries installed by the newly added library.
-- Search for the library at [https://pypi.org/](https://pypi.org/project/) and copy the latest version from there (example: <https://pypi.org/project/django-q/#history>).
-- You can see the output of the terminal at the time it was installed and get the version from there.
-
-## Despliegue — Gráficas / SSO
-
-Este proyecto (`reci.plus/graphs`) comparte sesión Django con `reciplus-djangoninja`
-(`backend.reci.plus`) para que el admin/doctor entre a Gráficas sin volver a
-loguearse en web. Como son **subdominios distintos** del mismo dominio raíz, la
-cookie de sesión necesita dominio explícito — no basta con host-only. En el `.env`
-de producción:
-
-```ini
-# Debe ser EXACTAMENTE el mismo valor en el .env de reciplus-djangoninja
-SECRET_KEY=<mismo-valor-en-ambos>
-
-# Con el punto al inicio — así la cookie viaja entre backend.reci.plus y reci.plus
-RECIPLUS_SESSION_COOKIE_DOMAIN=.reci.plus
-
-# Debe incluir el dominio real donde corre este proyecto
-WEB_URL=https://reci.plus
-```
-
-Sin `RECIPLUS_SESSION_COOKIE_DOMAIN` en prod, el SSO no funciona: el usuario ve
-"No has iniciado sesión. Entra desde la app Reciplus." al entrar a Gráficas aunque
-ya esté logueado en la app.
-
-### Ruteo (Pangolin / reverse proxy)
-
-`/graphs` vive bajo el mismo dominio que el sitio principal (`reci.plus`), no en su
-propio subdominio — el proxy debe rutear el path `/graphs*` al puerto donde corre
-este proyecto (`manage.py runserver 0.0.0.0:<puerto>`), **sin pelar el prefijo**
-`/graphs` (este proyecto ya lo espera incluido en la URL, ver `djangoproject/urls.py`).
+| Variable | Para qué |
+|---|---|
+| `SECRET_KEY` | **El mismo valor** que en `reciplus-djangoninja/.env` (sesión y JWT compartidos). |
+| `SQL_*` | La misma BD `hl7_db` de la API. Con Docker se reemplaza sola. |
+| `REDIS_*` | Guarda los códigos de intercambio. Con Docker se reemplaza solo. |
+| `REDIS_PASS` | Contraseña de Redis, **obligatoria** (sin ella Django no arranca). Igual que en djangoninja. |
+| `WEB_URL` | Hosts permitidos (`ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS`). |
+| `CORS_ALLOWED_ORIGINS` | Origen del front web, para `exchange-code`. |
+| `FRONTEND_URL` | A dónde lleva el botón "Volver". |
+| `RECIPLUS_SESSION_COOKIE_DOMAIN` | Vacío en dev; `.reci.plus` en producción. |
+| `DEVELOPMENT` | Activa el debug toolbar. `False` en producción. |
+| `DEBUG` | `False` en producción. |
+| `PROJECT_CODENAME`, `LOKI_*`, `DOCKER_PORT_OUT` | Logs (promtail) y los compose propios del repo. |
+| `ENABLE_CLUSTER`, `ENABLE_REDIS` | Django-Q, en `True` por defecto. `ENABLE_CLUSTER` lo activa; `ENABLE_REDIS` usa Redis como cola (en `False`, la BD). Ver [Tareas en segundo plano](#tareas-en-segundo-plano). |
 
 ## Pruebas
 
 ```bash
+cd ../reciplus-common
 docker compose exec charts-django sh -c "cd /app && PYTHONPATH=/app:/app/common python -m pytest apps/graphs/test_graphs.py --ds=djangoproject.settings -c /dev/null --rootdir=/app"
 ```
 
-`apps/graphs/test_graphs.py` cubre el puente JWT → código de un solo uso, los permisos por rol en
-`/graphs/` y los endpoints de datos (fechas inválidas = 422, nunca 500). Usan los usuarios del seed y la BD
-de desarrollo (con rollback). Los `tests/e2e` son de Playwright y son independientes.
+`apps/graphs/test_graphs.py` cubre el código de intercambio, los permisos por rol en `/graphs/` y los
+endpoints de datos (una fecha inválida da 422, nunca 500). Usa los usuarios del seed y hace rollback.
+
+> `tests/` (Playwright) viene del template base y prueba módulos que este proyecto ya no tiene.
+
+## Tareas en segundo plano
+
+Django-Q está conectado (`Q_CLUSTER` en `settings.py`), aunque hoy charts no encola ninguna
+tarea. Para encolar una: `from django_q.tasks import async_task` y `async_task("modulo.funcion", ...)`.
+El worker se levanta aparte:
+
+```bash
+docker compose exec charts-django python manage.py qcluster   # dev, desde reciplus-common
+sh docker/django/start-cluster.sh                             # servidor
+```
+
+Charts comparte BD y Redis con djangoninja, por eso el cluster está aislado:
+
+- Usa su propia cola (`reciplus_charts`), así que no toma las tareas de djangoninja.
+- Tiene el scheduler apagado (`"scheduler": False`). Las tareas periódicas viven en la tabla
+  compartida `django_q_schedule` y son de djangoninja; con el scheduler prendido, este worker
+  también las correría y fallarían, porque ese código no existe aquí. Para que charts tenga sus
+  propias tareas periódicas, hay que crearlas con `cluster="reciplus_charts"` y prender el
+  scheduler.
+
+## Despliegue
+
+En el servidor se levanta con `reciplus-common/compose.staging.yaml` (puerto 8001), que corre
+`docker/django/start.sh`: instala dependencias con `uv`, corre `collectstatic` y arranca **gunicorn**
+(`GUNICORN_WORKERS`, default 2; `GUNICORN_TIMEOUT`, default 60 s). Todo es síncrono, por eso no hace falta ASGI. Si charts llega a
+encolar tareas, también hay que correr `docker/django/start-cluster.sh` (hoy el compose no lo
+levanta).
+
+En el `.env` de producción:
+
+```ini
+SECRET_KEY=<mismo valor que en reciplus-djangoninja>
+RECIPLUS_SESSION_COOKIE_DOMAIN=.reci.plus   # con el punto
+WEB_URL=https://reci.plus
+CORS_ALLOWED_ORIGINS=https://reci.plus
+FRONTEND_URL=https://reci.plus
+DEBUG=False
+DEVELOPMENT=False
+REDIS_PASS=<requirepass del Redis del servidor>
+```
+
+El reverse proxy (Pangolin/Newt) debe mandar `https://reci.plus/graphs*` al puerto 8001 **sin quitar
+el prefijo** `/graphs`: estáticos, API y admin viven debajo de él.

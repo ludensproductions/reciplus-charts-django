@@ -4,15 +4,10 @@ from django.core.exceptions import ObjectDoesNotExist
 from ninja_extra import NinjaExtraAPI
 from ninja_extra.exceptions import ValidationError
 
-# Security / Authentication endpoints
-from ninja_jwt.controller import NinjaJWTDefaultController
-
 # Importing API Controllers
-from apps.comun.api.exceptions import CustomValueError
 from apps.graphs.api_controller import GraphsController
 from apps.graphs.auth_bridge_controller import GraphsAuthBridgeController
-from apps.comun.consts import (
-    ERROR_BAD_REQUEST,
+from utils.consts import (
     ERROR_INTERNAL_SERVER,
     ERROR_INTERNAL_SERVER_DETAIL,
     ERROR_OBJECT_DOES_NOT_EXIST,
@@ -34,7 +29,6 @@ def _parse_validation_errors(errors):
 api = NinjaExtraAPI(csrf=False)  # CSRF Protection
 
 api.register_controllers(
-    NinjaJWTDefaultController,  # JWT Authentication Endpoints
     GraphsController,
     GraphsAuthBridgeController,
 )
@@ -113,37 +107,6 @@ def handle_validation_error(request, exc):
             "errors": process_validation_errors(errors),
         },
         status=HTTPStatus.UNPROCESSABLE_ENTITY,
-    )
-
-
-@api.exception_handler(CustomValueError)
-def handle_custom_value_error(request, exc):
-    """Handles application-specific value errors.
-
-    This handler is used for domain-level validation failures that do
-    not fit schema validation but still represent client-side errors.
-
-    Args:
-        request (HttpRequest): Incoming HTTP request that caused the
-            exception.
-        exc (CustomValueError): Raised custom exception.
-
-    Returns:
-        HttpResponse: JSON response with HTTP 400 status describing the
-            validation issue.
-    """
-    log_warning(
-        {"code": ErrorCode.API_003, "type": ErrorType.API_ERROR, "log_message": str(exc), **get_error_log(request)}
-    )
-    return api.create_response(
-        request,
-        {
-            "status": "error",
-            "code": HTTPStatus.BAD_REQUEST.value,
-            "message": ERROR_BAD_REQUEST,
-            "detail": str(exc),
-        },
-        status=HTTPStatus.BAD_REQUEST,
     )
 
 

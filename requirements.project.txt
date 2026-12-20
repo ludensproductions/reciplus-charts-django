@@ -1,14 +1,11 @@
 # Aqui solo deberan ir las dependencias especificas para este proyecto
 django-cors-headers==4.9.0
-httpx==0.28.1
-ninja-schema==0.14.3
-django-select2==8.4.8
 django-redis==6.0.0
 django-debug-toolbar==6.2.0
 prek==0.3.2
 uv==0.13.15
-rcssmin==1.1.1
-rjsmin==1.2.2
+# Servidor WSGI de docker/django/start.sh (no viene en la imagen base)
+gunicorn==25.0.3
 
 # Pruebas (pytest tests/ — ver README)
 pytest==9.2.0

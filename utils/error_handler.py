@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
+from django.template import TemplateDoesNotExist
 
 from apps.core.errors.error_codes import ErrorCode
 from apps.core.errors.error_types import ErrorType
@@ -53,7 +54,12 @@ class ExceptionErrorHandler:
             # Check if the templates folder and 403 template exist.
             if os.path.exists("templates"):
                 if "403.html" in os.listdir("templates"):
-                    return render(request=request, template_name="403.html", status=403)
+                    # La carpeta templates/ se conserva pero no está en TEMPLATES["DIRS"]:
+                    # si Django no la encuentra, se usa el mismo camino que sin plantilla.
+                    try:
+                        return render(request=request, template_name="403.html", status=403)
+                    except TemplateDoesNotExist:
+                        pass
 
             messages.error(request, utils_consts.ERROR_PERMISSION_DENIED)
             return HttpResponseRedirect("/")

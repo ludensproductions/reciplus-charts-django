@@ -11,6 +11,14 @@ uv pip install --system -r ./requirements.project.txt
 # Con DEBUG=False WhiteNoise solo sirve lo que está en STATIC_ROOT
 python manage.py collectstatic --noinput
 
+# compose monta el .env como archivo (Django lo lee) pero no lo pasa al entorno del proceso:
+# tomar de ahí GUNICORN_WORKERS/GUNICORN_TIMEOUT. Solo números; si faltan, valen los defaults.
+if [ -f .env ]; then
+    for kv in $(tr -d '\r' < .env | grep -E '^GUNICORN_(WORKERS|TIMEOUT)=[0-9]+$'); do
+        export "$kv"
+    done
+fi
+
 # exec: gunicorn queda como PID 1 y recibe el SIGTERM de docker stop
 exec gunicorn djangoproject.wsgi:application \
     --bind 0.0.0.0:8000 \

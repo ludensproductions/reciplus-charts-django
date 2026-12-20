@@ -119,6 +119,7 @@ python manage.py runserver 8090
 | `DEVELOPMENT` | Activa el debug toolbar. `False` en producción. |
 | `DEBUG` | `False` en producción. |
 | `PROJECT_CODENAME`, `LOKI_*`, `DOCKER_PORT_OUT` | Logs (promtail) y los compose propios del repo. |
+| `GUNICORN_WORKERS`, `GUNICORN_TIMEOUT` | Procesos y timeout de gunicorn en el servidor (2 y 60 s). En dev no se usan. |
 | `ENABLE_CLUSTER`, `ENABLE_REDIS` | Django-Q, en `True` por defecto. `ENABLE_CLUSTER` lo activa; `ENABLE_REDIS` usa Redis como cola (en `False`, la BD). Ver [Tareas en segundo plano](#tareas-en-segundo-plano). |
 
 ## Pruebas
@@ -157,7 +158,8 @@ Charts comparte BD y Redis con djangoninja, por eso el cluster está aislado:
 
 En el servidor se levanta con `reciplus-common/compose.staging.yaml` (puerto 8001), que corre
 `docker/django/start.sh`: instala dependencias con `uv`, corre `collectstatic` y arranca **gunicorn**
-(`GUNICORN_WORKERS`, default 2; `GUNICORN_TIMEOUT`, default 60 s). Todo es síncrono, por eso no hace falta ASGI. Si charts llega a
+con `GUNICORN_WORKERS` y `GUNICORN_TIMEOUT` del `.env` (en el `.env.example`: 2 procesos y 60 s; si
+faltan, `start.sh` usa esos mismos valores). Todo es síncrono, por eso no hace falta ASGI. Si charts llega a
 encolar tareas, también hay que correr `docker/django/start-cluster.sh` (hoy el compose no lo
 levanta).
 

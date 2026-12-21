@@ -156,7 +156,7 @@ Charts comparte BD y Redis con djangoninja, por eso el cluster está aislado:
 
 ## Despliegue
 
-En el servidor se levanta con `reciplus-common/compose.staging.yaml` (puerto 8001), que corre
+En el servidor se levanta con `reciplus-common/compose.staging.yaml` (en `127.0.0.1:CHARTS_PORT`, junto con Postgres, Redis y la API), que corre
 `docker/django/start.sh`: instala dependencias con `uv`, corre `collectstatic` y arranca **gunicorn**
 con `GUNICORN_WORKERS` y `GUNICORN_TIMEOUT` del `.env` (en el `.env.example`: 2 procesos y 60 s; si
 faltan, `start.sh` usa esos mismos valores). Todo es síncrono, por eso no hace falta ASGI. Si charts llega a
@@ -173,8 +173,8 @@ CORS_ALLOWED_ORIGINS=https://reci.plus
 FRONTEND_URL=https://reci.plus
 DEBUG=False
 DEVELOPMENT=False
-REDIS_PASS=<requirepass del Redis del servidor>
+# REDIS_PASS, SQL_HOST y REDIS_HOST los inyecta compose.staging.yaml (del .env de reciplus-common)
 ```
 
-El reverse proxy (Pangolin/Newt) debe mandar `https://reci.plus/graphs*` al puerto 8001 **sin quitar
+El reverse proxy (Pangolin/Newt) debe mandar `https://reci.plus/graphs*` a `127.0.0.1:CHARTS_PORT` **sin quitar
 el prefijo** `/graphs`: estáticos, API y admin viven debajo de él.

@@ -154,6 +154,18 @@ Charts comparte BD y Redis con djangoninja, por eso el cluster está aislado:
   propias tareas periódicas, hay que crearlas con `cluster="reciplus_charts"` y prender el
   scheduler.
 
+## Vulnerabilidades (Dependency Track)
+
+`python manage.py check_vulnerabilities` genera el SBOM de lo instalado y lo envía a Dependency Track. Llena
+`DT_API_URL_EXTERNAL`, `DT_API_KEY`, `DT_PROJECT_UUID` y `DT_DISCORD_WEBHOOK_URL` en el `.env` y reconstruye la imagen.
+
+`docker/django/start.sh` lo ejecuta en cada arranque. No se programa con Django-Q porque este proyecto tiene el
+scheduler apagado (la tabla de tareas es de djangoninja). Para repetirlo cada 6 horas, agrega al cron del servidor:
+
+```bash
+0 */6 * * * cd /ruta/a/reciplus-common && docker compose -f compose.staging.yaml exec -T charts-django python manage.py check_vulnerabilities
+```
+
 ## Despliegue
 
 En el servidor se levanta con `reciplus-common/compose.staging.yaml` (en `127.0.0.1:CHARTS_PORT`, junto con Postgres, Redis y la API), que corre

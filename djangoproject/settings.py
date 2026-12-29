@@ -301,3 +301,10 @@ CACHES = {
 # X Frame Option
 X_FRAME_OPTIONS = os.getenv("X_FRAME_OPTIONS", "DENY").upper()
 
+
+# Dependency Track: docker/django/start.sh envía el SBOM en cada arranque (ver README).
+PROJECT_CODENAME = os.getenv("PROJECT_CODENAME", "")
+DT_API_URL_EXTERNAL = os.getenv("DT_API_URL_EXTERNAL", "").strip()
+DT_API_KEY = os.getenv("DT_API_KEY", "").strip()
+DT_PROJECT_UUID = os.getenv("DT_PROJECT_UUID", "").strip()
+DT_DISCORD_WEBHOOK_URL = os.getenv("DT_DISCORD_WEBHOOK_URL", "").strip()

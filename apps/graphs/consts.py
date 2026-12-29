@@ -24,3 +24,18 @@ PROVIDER_MERCADOPAGO = "mercado_pago"
 # Código de intercambio (solo plataformas nativas — Android/iOS/Desktop, ver
 # apps.graphs.auth_bridge). Corto a propósito: se canjea segundos después de emitirse.
 EXCHANGE_CODE_TTL_SECONDS = 30
+
+# Dependency Track (check_vulnerabilities): van al log y a Discord, no a clientes del API.
+DT_NOT_CONFIGURED_MESSAGE = (
+    "DT_API_URL_EXTERNAL, DT_API_KEY y DT_PROJECT_UUID no están configuradas; no se envió el SBOM."
+)
+DT_ATTEMPT_FAILED_MESSAGE = "Intento {attempt}/{attempts} falló: {error}"
+DT_SCAN_SUCCESS_MESSAGE = "SBOM enviado a Dependency Track; el análisis de vulnerabilidades se ejecutará allí."
+DT_SCAN_FAILED_MESSAGE = "El escaneo falló tras {attempts} intentos: {error}"
+DT_SBOM_ERROR_MESSAGE = "Error al generar el SBOM: {error}"
+DT_SBOM_EMPTY_MESSAGE = "El archivo SBOM generado está vacío."
+DT_WEBHOOK_NOT_CONFIGURED_MESSAGE = "DT_DISCORD_WEBHOOK_URL no está configurada; no se envió el aviso."
+DT_ALERT_TITLE = "Falló el escaneo de vulnerabilidades {project}"
+DT_ALERT_DESCRIPTION = "Dependency Track falló tras {attempts} intentos.\nÚltimo error: ```{error}```"
+DT_ALERT_SEND_ERROR_MESSAGE = "No se pudo enviar el aviso a Discord: {error}"
+DT_COMMAND_HELP = "Genera el SBOM de las dependencias y lo envía a Dependency Track para su análisis."

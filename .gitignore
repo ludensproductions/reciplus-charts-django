@@ -83,3 +83,4 @@ htmlcov/
 *.sql.zst
 *.pg_dump*
 backups/
+*.bak
